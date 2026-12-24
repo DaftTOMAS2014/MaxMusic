@@ -57,7 +57,7 @@ concurrency:
 jobs:
   build:
     name: Build app
-    runs-on: macos-15
+    runs-on: ubuntu-latest
     permissions:
       contents: write
 
@@ -77,52 +77,50 @@ jobs:
       - name: Validate IPA URL
         run: |
           curl -L -r 0-1023 -o sample.part "${{ inputs.ipa_url }}" > /dev/null 2>&1
-          
           file_type=$(file --mime-type -b sample.part)
-
           if [[ "$file_type" != "application/x-ios-app" && "$file_type" != "application/zip" ]]; then
             echo "::error::Validation failed: The file is not a valid IPA file. Detected type: $file_type."
             exit 1
           fi
 
       - name: Install Dependencies
-        run: brew install make ldid
-
-      - name: Set PATH environment variables
         run: |
-          echo "$(brew --prefix make)/libexec/gnubin" >> $GITHUB_PATH
+          sudo apt-get update
+          sudo apt-get install -y build-essential fakeroot dpkg-dev unzip wget curl file libarchive-tools python3-pip pipx
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
           echo "THEOS=${{ github.workspace }}/theos" >> $GITHUB_ENV
 
       - name: Cache Theos
         id: theos
         uses: actions/cache@v5.0.3
         env:
-          cache-name: theos_cache_9bc7340
+          cache-name: theos_linux_cache_9bc7340
         with:
           path: theos/
           key: ${{ env.cache-name }}
           restore-keys: ${{ env.cache-name }}
 
-      - name: Setup Theos
+      - name: Setup Theos & Linux Toolchain
         if: steps.theos.outputs.cache-hit != 'true'
-        uses: actions/checkout@v6.0.2
-        with:
-          repository: theos/theos
-          ref: 9bc73406cf80b711ef4d02c15ff1dedc4478a275
-          path: theos
-          submodules: recursive
+        run: |
+          git clone --recursive https://github.com $THEOS
+          cd $THEOS && git checkout 9bc73406cf80b711ef4d02c15ff1dedc4478a275 && git submodule update --init --recursive
+          mkdir -p $THEOS/toolchain/linux/iphone
+          curl -fsSL https://github.com -o toolchain.tar.lzma
+          bsdtar -xf toolchain.tar.lzma -C $THEOS/toolchain/linux/iphone
+          rm toolchain.tar.lzma
 
       - name: Download iOS SDK
         if: steps.theos.outputs.cache-hit != 'true'
         run: |
-          git clone --quiet -n --depth=1 --filter=tree:0 https://github.com/theos/sdks.git
+          git clone --quiet -n --depth=1 --filter=tree:0 https://github.com
           cd sdks
           git sparse-checkout set --no-cone iPhoneOS16.5.sdk
           git checkout
           mv *.sdk $THEOS/sdks
 
       - name: Install cyan
-        run: pipx install --force https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
+        run: pipx install --force https://github.com
 
       - name: Download YouTube Music
         run: wget "${{ inputs.ipa_url }}" --no-verbose -O ytm.ipa
@@ -137,7 +135,7 @@ jobs:
           if [ -d "$THEOS/include/YouTubeHeader" ]; then
             cd $THEOS/include/YouTubeHeader && git pull
           else
-            cd $THEOS/include && git clone --quiet --depth=1 https://github.com/PoomSmart/YouTubeHeader.git
+            cd $THEOS/include && git clone --quiet --depth=1 https://github.com
           fi
 
       - name: Clone PSHeader
@@ -145,7 +143,7 @@ jobs:
           if [ -d "$THEOS/include/PSHeader" ]; then
             cd $THEOS/include/PSHeader && git pull
           else
-            cd $THEOS/include && git clone --quiet --depth=1 https://github.com/PoomSmart/PSHeader.git
+            cd $THEOS/include && git clone --quiet --depth=1 https://github.com
           fi
 
       - name: Clone YouTubeMusicHeader
@@ -153,36 +151,36 @@ jobs:
           if [ -d "$THEOS/include/YouTubeMusicHeader" ]; then
             cd $THEOS/include/YouTubeMusicHeader && git pull
           else
-            cd $THEOS/include && git clone --quiet --depth=1 https://github.com/PoomSmart/YouTubeMusicHeader.git
+            cd $THEOS/include && git clone --quiet --depth=1 https://github.com
           fi
 
       - name: Clone Return-YouTube-Dislikes (for Return-YouTube-Music-Dislikes)
         if: ${{ inputs.enable_rymd }}
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/Return-YouTube-Dislikes.git
+        run: git clone --quiet --depth=1 https://github.com
 
       - name: Clone YouPiP (for YouMusicPiP)
         if: ${{ inputs.enable_youmusicpip }}
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouPiP.git
+        run: git clone --quiet --depth=1 https://github.com
 
       - name: Clone Return-YouTube-Music-Dislikes
         if: ${{ inputs.enable_rymd }}
-        run: git clone --quiet --depth=1 https://github.com/Mark02-2012/RYMD-MaxMusic.git
+        run: git clone --quiet --depth=1 https://github.com
 
       - name: Clone YTMABConfig
         if: ${{ inputs.enable_ytmabc }}
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/YTMABConfig.git
+        run: git clone --quiet --depth=1 https://github.com
 
       - name: Clone YouMusicPiP
         if: ${{ inputs.enable_youmusicpip }}
-        run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouMusicPiP.git
+        run: git clone --quiet --depth=1 https://github.com
 
       - name: Clone VolumeBoostYT
         if: ${{ inputs.enable_volumeboostyt }}
-        run: git clone --quiet --depth=1 https://github.com/VasirakCalgux/VolumeBoostYT.git
+        run: git clone --quiet --depth=1 https://github.com
 
       - name: Clone Last.fm Scrobbler
         if: ${{ inputs.enable_lastfm }}
-        run: git clone --quiet --depth=1 https://github.com/ImMALWARE/ios-yt-music-last.fm.git
+        run: git clone --quiet --depth=1 https://github.com
 
       - name: Build Return-YouTube-Music-Dislikes
         if: ${{ inputs.enable_rymd }}
@@ -258,4 +256,4 @@ jobs:
 
       - name: Output Release URL
         run: |
-          echo "::notice::Release available at: https://github.com/${{ github.repository }}/releases"
+          echo "::notice::Release available at: https://github.com{{ github.repository }}/releases"
