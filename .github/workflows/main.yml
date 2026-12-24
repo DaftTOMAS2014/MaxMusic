@@ -113,14 +113,14 @@ jobs:
       - name: Download iOS SDK
         if: steps.theos.outputs.cache-hit != 'true'
         run: |
-          git clone --quiet -n --depth=1 --filter=tree:0 https://github.com
+          git clone --quiet -n --depth=1 --filter=tree:0 https://github.com/theos/sdks.git
           cd sdks
           git sparse-checkout set --no-cone iPhoneOS16.5.sdk
           git checkout
           mv *.sdk $THEOS/sdks
 
       - name: Install cyan
-        run: pipx install --force https://github.com
+        run: pipx install --force https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
 
       - name: Download YouTube Music
         run: wget "${{ inputs.ipa_url }}" --no-verbose -O ytm.ipa
@@ -135,7 +135,7 @@ jobs:
           if [ -d "$THEOS/include/YouTubeHeader" ]; then
             cd $THEOS/include/YouTubeHeader && git pull
           else
-            cd $THEOS/include && git clone --quiet --depth=1 https://github.com
+            cd $THEOS/include && git clone --quiet --depth=1 https://github.com/PoomSmart/YouTubeHeader.git
           fi
 
       - name: Clone PSHeader
@@ -143,7 +143,7 @@ jobs:
           if [ -d "$THEOS/include/PSHeader" ]; then
             cd $THEOS/include/PSHeader && git pull
           else
-            cd $THEOS/include && git clone --quiet --depth=1 https://github.com
+            cd $THEOS/include && git clone --quiet --depth=1 https://github.com/PoomSmart/PSHeader.git
           fi
 
       - name: Clone YouTubeMusicHeader
@@ -151,36 +151,36 @@ jobs:
           if [ -d "$THEOS/include/YouTubeMusicHeader" ]; then
             cd $THEOS/include/YouTubeMusicHeader && git pull
           else
-            cd $THEOS/include && git clone --quiet --depth=1 https://github.com
+            cd $THEOS/include && git clone --quiet --depth=1 https://github.com/PoomSmart/YouTubeMusicHeader.git
           fi
 
       - name: Clone Return-YouTube-Dislikes (for Return-YouTube-Music-Dislikes)
         if: ${{ inputs.enable_rymd }}
-        run: git clone --quiet --depth=1 https://github.com
+        run: git clone --quiet --depth=1 https://github.com/PoomSmart/Return-YouTube-Dislikes.git
 
       - name: Clone YouPiP (for YouMusicPiP)
         if: ${{ inputs.enable_youmusicpip }}
-        run: git clone --quiet --depth=1 https://github.com
+        run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouPiP.git
 
       - name: Clone Return-YouTube-Music-Dislikes
         if: ${{ inputs.enable_rymd }}
-        run: git clone --quiet --depth=1 https://github.com
+        run: git clone --quiet --depth=1 https://github.com/Mark02-2012/RYMD-MaxMusic.git
 
       - name: Clone YTMABConfig
         if: ${{ inputs.enable_ytmabc }}
-        run: git clone --quiet --depth=1 https://github.com
+        run: git clone --quiet --depth=1 https://github.com/PoomSmart/YTMABConfig.git
 
       - name: Clone YouMusicPiP
         if: ${{ inputs.enable_youmusicpip }}
-        run: git clone --quiet --depth=1 https://github.com
+        run: git clone --quiet --depth=1 https://github.com/PoomSmart/YouMusicPiP.git
 
       - name: Clone VolumeBoostYT
         if: ${{ inputs.enable_volumeboostyt }}
-        run: git clone --quiet --depth=1 https://github.com
+        run: git clone --quiet --depth=1 https://github.com/VasirakCalgux/VolumeBoostYT.git
 
       - name: Clone Last.fm Scrobbler
         if: ${{ inputs.enable_lastfm }}
-        run: git clone --quiet --depth=1 https://github.com
+        run: git clone --quiet --depth=1 https://github.com/ImMALWARE/ios-yt-music-last.fm.git
 
       - name: Build Return-YouTube-Music-Dislikes
         if: ${{ inputs.enable_rymd }}
@@ -256,4 +256,4 @@ jobs:
 
       - name: Output Release URL
         run: |
-          echo "::notice::Release available at: https://github.com{{ github.repository }}/releases"
+          echo "::notice::Release available at: https://github.com/${{ github.repository }}/releases"
