@@ -103,10 +103,10 @@ jobs:
       - name: Setup Theos & Linux Toolchain
         if: steps.theos.outputs.cache-hit != 'true'
         run: |
-          git clone --recursive https://github.com $THEOS
+          git clone --recursive https://github.com/theos/theos.git $THEOS
           cd $THEOS && git checkout 9bc73406cf80b711ef4d02c15ff1dedc4478a275 && git submodule update --init --recursive
           mkdir -p $THEOS/toolchain/linux/iphone
-          curl -fsSL https://github.com -o toolchain.tar.lzma
+          curl -fsSL https://github.com/sbingner/llvm-project/releases/latest/download/linux-ios-arm64e-clang-toolchain.tar.lzma -o toolchain.tar.lzma
           bsdtar -xf toolchain.tar.lzma -C $THEOS/toolchain/linux/iphone
           rm toolchain.tar.lzma
 
